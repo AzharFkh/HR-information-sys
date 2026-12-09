@@ -2,12 +2,12 @@ package repository
 
 import (
 	"errors"
+	"fmt"
 	"hris-tools/internal/models"
+	"hris-tools/internal/utils"
 
 	"gorm.io/gorm"
 )
-
-var ErrUserAlreadyExists = errors.New("user already exists")
 
 type UserRepository interface {
 	Create(user *models.User, balance *models.LeaveBalance) error
@@ -28,15 +28,15 @@ func (r *userRepository) Create(user *models.User, balance *models.LeaveBalance)
 	return r.db.Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(user).Error; err != nil {
 			if errors.Is(err, gorm.ErrDuplicatedKey) {
-				return ErrUserAlreadyExists
+				return utils.ErrUserAlreadyExists
 			}
-			return err
+			return fmt.Errorf("create user: %w", err)
 		}
 
 		balance.UserID = user.ID
 
 		if err := tx.Create(balance).Error; err != nil {
-			return err
+			return fmt.Errorf("create leave balance: %w", err)
 		}
 		return nil
 	})

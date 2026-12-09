@@ -6,8 +6,6 @@ import (
 	"hris-tools/internal/dto"
 	"hris-tools/internal/handler"
 	"hris-tools/internal/models"
-	"hris-tools/internal/repository"
-	"hris-tools/internal/service"
 	"hris-tools/internal/utils"
 	"net/http"
 	"net/http/httptest"
@@ -53,14 +51,14 @@ func TestUserHandler_Create_StatusCodes(t *testing.T) {
 		svc.AssertNotCalled(t, "CreateUser", mock.Anything)
 	})
 
-	t.Run("400 ketika service mengembalikan ClientError", func(t *testing.T) {
+	t.Run("400 ketika service mengembalikan AppError BadRequest", func(t *testing.T) {
 		svc := new(mockUserService)
 		h := handler.NewUserHandler(svc)
 		r := gin.New()
 		r.POST("/register", h.Create)
 
 		svc.On("CreateUser", dto.UserRegister{Name: "   ", Password: "password123"}).
-			Return(nil, utils.NewClientError("name must be between 3 and 100 characters"))
+			Return(nil, utils.BadRequest("name must be between 3 and 100 characters"))
 
 		req := httptest.NewRequest(http.MethodPost, "/register", bytes.NewBufferString(`{"name":"   ","password":"password123"}`))
 		req.Header.Set("Content-Type", "application/json")
@@ -78,7 +76,7 @@ func TestUserHandler_Create_StatusCodes(t *testing.T) {
 		r.POST("/register", h.Create)
 
 		svc.On("CreateUser", dto.UserRegister{Name: "vicky", Password: "password123"}).
-			Return(nil, repository.ErrUserAlreadyExists)
+			Return(nil, utils.Conflict("user already exists", utils.ErrUserAlreadyExists))
 
 		req := httptest.NewRequest(http.MethodPost, "/register", bytes.NewBufferString(`{"name":"vicky","password":"password123"}`))
 		req.Header.Set("Content-Type", "application/json")
@@ -118,7 +116,7 @@ func TestUserHandler_Login_StatusCodes(t *testing.T) {
 		r.POST("/login", h.Login)
 
 		svc.On("Login", dto.UserLogin{Name: "bambang", Password: "wrong"}).
-			Return("", service.ErrInvalidCredentials)
+			Return("", utils.Unauthorized("invalid username or password", utils.ErrInvalidCredentials))
 
 		req := httptest.NewRequest(http.MethodPost, "/login", bytes.NewBufferString(`{"name":"bambang","password":"wrong"}`))
 		req.Header.Set("Content-Type", "application/json")

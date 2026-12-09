@@ -2,15 +2,10 @@ package repository
 
 import (
 	"context"
-	"errors"
 	"hris-tools/internal/models"
+	"hris-tools/internal/utils"
 
 	"gorm.io/gorm"
-)
-
-var (
-	ErrLeaveNotPending   = errors.New("pengajuan cuti tidak lagi berstatus PENDING")
-	ErrInsufficientQuota = errors.New("kuota cuti karyawan tidak mencukupi")
 )
 
 // bisa ditambahkan ctx context.Context
@@ -128,7 +123,7 @@ func (r *leavesRepository) ApprovedLeave(ctx context.Context, param *ApproveLeav
 			return res.Error
 		}
 		if res.RowsAffected == 0 {
-			return ErrLeaveNotPending
+			return utils.ErrLeaveNotPending
 		}
 
 		if param.DeductQuota {
@@ -139,7 +134,7 @@ func (r *leavesRepository) ApprovedLeave(ctx context.Context, param *ApproveLeav
 				return balanceRes.Error
 			}
 			if balanceRes.RowsAffected == 0 {
-				return ErrInsufficientQuota
+				return utils.ErrInsufficientQuota
 			}
 		}
 		return nil
@@ -159,7 +154,7 @@ func (r *leavesRepository) RejectedLeave(ctx context.Context, leaveID uint, hrID
 		return res.Error
 	}
 	if res.RowsAffected == 0 {
-		return ErrLeaveNotPending
+		return utils.ErrLeaveNotPending
 	}
 	return nil
 }

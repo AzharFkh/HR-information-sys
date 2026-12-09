@@ -32,16 +32,16 @@ func (s *leaveService) Create(req dto.CreateLeaveRequestReq) (*models.LeaveReque
 
 	startDate, err := time.Parse(dateLayout, req.StartDate)
 	if err != nil {
-		return nil, utils.NewClientError("format tanggal mulai salah, gunakan YYYY-MM-DD")
+		return nil, utils.BadRequest("format tanggal mulai salah, gunakan YYYY-MM-DD", err)
 	}
 
 	endDate, err := time.Parse(dateLayout, req.EndDate)
 	if err != nil {
-		return nil, utils.NewClientError("format tanggal selesai salah, gunakan YYYY-MM-DD")
+		return nil, utils.BadRequest("format tanggal selesai salah, gunakan YYYY-MM-DD", err)
 	}
 
 	if startDate.After(endDate) {
-		return nil, utils.NewClientError("Tanggal mulai tidak boleh lebih dari tanggal selesai")
+		return nil, utils.BadRequest("Tanggal mulai tidak boleh lebih dari tanggal selesai")
 	}
 
 	durationInHours := endDate.Sub(startDate).Hours()
@@ -49,17 +49,17 @@ func (s *leaveService) Create(req dto.CreateLeaveRequestReq) (*models.LeaveReque
 
 	leaveType, err := s.repo.LeaveTypeByID(req.LeaveTypeID)
 	if err != nil {
-		return nil, fmt.Errorf("Jenis cuti tidak ditemukan")
+		return nil, utils.NotFound("jenis cuti tidak ditemukan", err)
 	}
 
 	if leaveType.IsDeductQuota {
 		leaveBalance, err := s.repo.LeaveBalanceByID(req.UserID)
 		if err != nil {
-			return nil, utils.NewClientError("jatah cuti user tidak dapat ditemukan")
+			return nil, utils.BadRequest("jatah cuti user tidak dapat ditemukan", err)
 		}
 
 		if leaveBalance.Quota-leaveBalance.Used < requestedDays {
-			return nil, utils.NewClientError("jatah cuti tidak mencukupi")
+			return nil, utils.BadRequest("jatah cuti tidak mencukupi", utils.ErrInsufficientQuota)
 		}
 	}
 
@@ -75,7 +75,7 @@ func (s *leaveService) Create(req dto.CreateLeaveRequestReq) (*models.LeaveReque
 
 	err = s.repo.Create(&newLeave)
 	if err != nil {
-		return nil, fmt.Errorf("gagal menyimpan pengajuan ke database: %w", err)
+		return nil, utils.Internal("terjadi kesalahan saat membuat pengajuan cuti", fmt.Errorf("gagal menyimpan pengajuan ke database: %w", err))
 	}
 
 	return &newLeave, nil
@@ -105,10 +105,10 @@ func (s *leaveService) UpdateStatus(ctx context.Context, req *dto.UpdateLeaveSta
 	leave, err := s.repo.LeaveByID(req.LeaveID)
 
 	if err != nil {
-		return utils.NewClientError("pengajuan cuti tidak ditemukan")
+		return utils.NotFound("pengajuan cuti tidak ditemukan", err)
 	}
 	if leave.Status != models.StatusPending {
-		return utils.NewClientError("hanya pengajuan berstatus PENDING yang dapat diproses")
+		return utils.BadRequest("hanya pengajuan berstatus PENDING yang dapat diproses", utils.ErrLeaveNotPending)
 	}
 
 	switch req.Status {
@@ -119,14 +119,14 @@ func (s *leaveService) UpdateStatus(ctx context.Context, req *dto.UpdateLeaveSta
 		if leave.LeaveType.IsDeductQuota {
 			leaveBalance, err := s.repo.LeaveBalanceByID(leave.UserID)
 			if err != nil {
-				return utils.NewClientError("kuota cuti tidak dapat ditemukan")
+				return utils.BadRequest("kuota cuti tidak dapat ditemukan", err)
 			}
 
 			if leaveBalance.Used+int(requestedDays) > leaveBalance.Quota {
 				if err := s.repo.RejectedLeave(ctx, req.LeaveID, req.HRID); err != nil {
-					return fmt.Errorf("gagal menolak otomatis pengajuan cuti: %w", err)
+					return utils.Internal("gagal memproses pengajuan cuti", fmt.Errorf("gagal menolak otomatis pengajuan cuti: %w", err))
 				}
-				return utils.NewClientError("gagal disetujui: kuota cuti karyawan tidak mencukupi")
+				return utils.BadRequest("gagal disetujui: kuota cuti karyawan tidak mencukupi", utils.ErrInsufficientQuota)
 			}
 		}
 
@@ -139,24 +139,24 @@ func (s *leaveService) UpdateStatus(ctx context.Context, req *dto.UpdateLeaveSta
 		}
 
 		if err := s.repo.ApprovedLeave(ctx, &params); err != nil {
-			if errors.Is(err, repository.ErrLeaveNotPending) {
-				return utils.NewClientError("hanya pengajuan berstatus PENDING yang dapat diproses")
+			if errors.Is(err, utils.ErrLeaveNotPending) {
+				return utils.BadRequest("hanya pengajuan berstatus PENDING yang dapat diproses", err)
 			}
-			if errors.Is(err, repository.ErrInsufficientQuota) {
-				return utils.NewClientError("gagal disetujui: kuota cuti karyawan tidak mencukupi")
+			if errors.Is(err, utils.ErrInsufficientQuota) {
+				return utils.BadRequest("gagal disetujui: kuota cuti karyawan tidak mencukupi", err)
 			}
-			return fmt.Errorf("gagal menyetujui pengajuan cuti: %w", err)
+			return utils.Internal("gagal menyetujui pengajuan cuti", fmt.Errorf("gagal menyetujui pengajuan cuti: %w", err))
 		}
 		return nil
 	case models.StatusRejected:
 		if err := s.repo.RejectedLeave(ctx, req.LeaveID, req.HRID); err != nil {
-			if errors.Is(err, repository.ErrLeaveNotPending) {
-				return utils.NewClientError("hanya pengajuan berstatus PENDING yang dapat diproses")
+			if errors.Is(err, utils.ErrLeaveNotPending) {
+				return utils.BadRequest("hanya pengajuan berstatus PENDING yang dapat diproses", err)
 			}
-			return fmt.Errorf("gagal menolak pengajuan cuti: %w", err)
+			return utils.Internal("gagal menolak pengajuan cuti", fmt.Errorf("gagal menolak pengajuan cuti: %w", err))
 		}
 		return nil
 	default:
-		return utils.NewClientError("status tidak valid")
+		return utils.BadRequest("status tidak valid")
 	}
 }

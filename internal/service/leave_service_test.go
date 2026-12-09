@@ -7,6 +7,7 @@ import (
 	"hris-tools/internal/models"
 	"hris-tools/internal/repository"
 	"hris-tools/internal/service"
+	"hris-tools/internal/utils"
 	"testing"
 	"time"
 
@@ -54,8 +55,10 @@ func TestLeaveService_Create_ValidationDates(t *testing.T) {
 			leaveService := service.NewLeaveService(leaveRepo)
 			result, err := leaveService.Create(tt.request)
 
+			var appErr *utils.AppError
 			assert.Error(t, err)
-			assert.Equal(t, tt.expectedErr, err.Error())
+			assert.ErrorAs(t, err, &appErr)
+			assert.Equal(t, tt.expectedErr, appErr.Message)
 			assert.Nil(t, result)
 
 			leaveRepo.AssertNotCalled(t, "LeaveTypeByID", mock.Anything)
@@ -162,7 +165,10 @@ func TestLeaveService_UpdateStatus(t *testing.T) {
 		})
 
 		assert.Error(t, err)
-		assert.Equal(t, "gagal disetujui: kuota cuti karyawan tidak mencukupi", err.Error())
+		var appErr *utils.AppError
+		assert.ErrorAs(t, err, &appErr)
+		assert.Equal(t, "gagal disetujui: kuota cuti karyawan tidak mencukupi", appErr.Message)
+		assert.ErrorIs(t, err, utils.ErrInsufficientQuota)
 		leaveRepo.AssertNotCalled(t, "ApprovedLeave", mock.Anything, mock.Anything)
 		leaveRepo.AssertExpectations(t)
 	})
@@ -213,7 +219,7 @@ func TestLeaveService_UpdateStatus(t *testing.T) {
 			EmployeeID:  10,
 			ReqDays:     3,
 			DeductQuota: true,
-		}).Return(repository.ErrLeaveNotPending)
+		}).Return(utils.ErrLeaveNotPending)
 
 		err := leaveService.UpdateStatus(ctx, &dto.UpdateLeaveStatusReq{
 			HRID:    99,
@@ -222,7 +228,10 @@ func TestLeaveService_UpdateStatus(t *testing.T) {
 		})
 
 		assert.Error(t, err)
-		assert.Equal(t, "hanya pengajuan berstatus PENDING yang dapat diproses", err.Error())
+		var appErr *utils.AppError
+		assert.ErrorAs(t, err, &appErr)
+		assert.Equal(t, "hanya pengajuan berstatus PENDING yang dapat diproses", appErr.Message)
+		assert.ErrorIs(t, err, utils.ErrLeaveNotPending)
 		leaveRepo.AssertExpectations(t)
 	})
 
@@ -248,7 +257,7 @@ func TestLeaveService_UpdateStatus(t *testing.T) {
 			EmployeeID:  10,
 			ReqDays:     3,
 			DeductQuota: true,
-		}).Return(repository.ErrInsufficientQuota)
+		}).Return(utils.ErrInsufficientQuota)
 
 		err := leaveService.UpdateStatus(ctx, &dto.UpdateLeaveStatusReq{
 			HRID:    99,
@@ -257,7 +266,10 @@ func TestLeaveService_UpdateStatus(t *testing.T) {
 		})
 
 		assert.Error(t, err)
-		assert.Equal(t, "gagal disetujui: kuota cuti karyawan tidak mencukupi", err.Error())
+		var appErr *utils.AppError
+		assert.ErrorAs(t, err, &appErr)
+		assert.Equal(t, "gagal disetujui: kuota cuti karyawan tidak mencukupi", appErr.Message)
+		assert.ErrorIs(t, err, utils.ErrInsufficientQuota)
 		leaveRepo.AssertExpectations(t)
 	})
 }

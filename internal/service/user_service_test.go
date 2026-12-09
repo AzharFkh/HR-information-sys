@@ -5,7 +5,6 @@ import (
 	"hris-tools/internal/dto"
 	"hris-tools/internal/mocks"
 	"hris-tools/internal/models"
-	"hris-tools/internal/repository"
 	"hris-tools/internal/service"
 	"hris-tools/internal/utils"
 	"strings"
@@ -60,9 +59,9 @@ func TestCreateUser_ValidationAndErrors(t *testing.T) {
 			Password: "password1234",
 		})
 
-		var clientErr *utils.ClientError
+		var appErr *utils.AppError
 		assert.Nil(t, result)
-		assert.ErrorAs(t, err, &clientErr)
+		assert.ErrorAs(t, err, &appErr)
 		roleRepo.AssertNotCalled(t, "FindByName", mock.Anything)
 		userRepo.AssertNotCalled(t, "Create", mock.Anything, mock.Anything)
 	})
@@ -77,9 +76,9 @@ func TestCreateUser_ValidationAndErrors(t *testing.T) {
 			Password: "123",
 		})
 
-		var clientErr *utils.ClientError
+		var appErr *utils.AppError
 		assert.Nil(t, result)
-		assert.ErrorAs(t, err, &clientErr)
+		assert.ErrorAs(t, err, &appErr)
 		roleRepo.AssertNotCalled(t, "FindByName", mock.Anything)
 	})
 
@@ -93,9 +92,9 @@ func TestCreateUser_ValidationAndErrors(t *testing.T) {
 			Password: strings.Repeat("a", 73),
 		})
 
-		var clientErr *utils.ClientError
+		var appErr *utils.AppError
 		assert.Nil(t, result)
-		assert.ErrorAs(t, err, &clientErr)
+		assert.ErrorAs(t, err, &appErr)
 		roleRepo.AssertNotCalled(t, "FindByName", mock.Anything)
 	})
 
@@ -105,7 +104,7 @@ func TestCreateUser_ValidationAndErrors(t *testing.T) {
 		userService := service.NewUserService(userRepo, roleRepo)
 
 		roleRepo.On("FindByName", "employee").Return(&models.Role{ID: 3, Name: "employee"}, nil)
-		userRepo.On("Create", mock.AnythingOfType("*models.User"), mock.AnythingOfType("*models.LeaveBalance")).Return(repository.ErrUserAlreadyExists)
+		userRepo.On("Create", mock.AnythingOfType("*models.User"), mock.AnythingOfType("*models.LeaveBalance")).Return(utils.ErrUserAlreadyExists)
 
 		result, err := userService.CreateUser(dto.UserRegister{
 			Name:     "Vicky",
@@ -113,7 +112,7 @@ func TestCreateUser_ValidationAndErrors(t *testing.T) {
 		})
 
 		assert.Nil(t, result)
-		assert.ErrorIs(t, err, repository.ErrUserAlreadyExists)
+		assert.ErrorIs(t, err, utils.ErrUserAlreadyExists)
 		roleRepo.AssertExpectations(t)
 		userRepo.AssertExpectations(t)
 	})
@@ -207,7 +206,7 @@ func TestLogin_WrongPass(t *testing.T) {
 
 	token, err := userService.Login(req)
 
-	assert.ErrorIs(t, err, service.ErrInvalidCredentials)
+	assert.ErrorIs(t, err, utils.ErrInvalidCredentials)
 	assert.Empty(t, token)
 	userRepo.AssertExpectations(t)
 
@@ -224,7 +223,7 @@ func TestLogin_UserNotFound(t *testing.T) {
 
 	token, err := userService.Login(req)
 
-	assert.ErrorIs(t, err, service.ErrInvalidCredentials)
+	assert.ErrorIs(t, err, utils.ErrInvalidCredentials)
 	assert.Empty(t, token)
 	userRepo.AssertExpectations(t)
 }
