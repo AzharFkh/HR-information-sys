@@ -1,0 +1,27 @@
+# Git & GitHub
+.git
+.gitignore
+.github
+
+# Environment & secrets
+.env
+.env.*
+
+# Local notes, docs & task files
+text.txt
+fix.md
+README.md
+Makefile
+
+# Docker files
+dockerfile
+Dockerfile*
+docker-compose*.yml
+.dockerignore
+
+# Temporary, dev & IDE files
+tmp/
+.air.toml
+.idea/
+.vscode/
+*.log
