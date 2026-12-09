@@ -1,10 +1,14 @@
 package service_test
 
 import (
+	"errors"
 	"hris-tools/internal/dto"
 	"hris-tools/internal/mocks"
 	"hris-tools/internal/models"
+	"hris-tools/internal/repository"
 	"hris-tools/internal/service"
+	"hris-tools/internal/utils"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -45,7 +49,97 @@ func TestCreateUser_Success(t *testing.T) {
 	userRepo.AssertExpectations(t)
 }
 
+func TestCreateUser_ValidationAndErrors(t *testing.T) {
+	t.Run("Error - Nama kosong atau terlalu pendek", func(t *testing.T) {
+		userRepo := new(mocks.MockUserRepository)
+		roleRepo := new(mocks.MockRoleRepository)
+		userService := service.NewUserService(userRepo, roleRepo)
+
+		result, err := userService.CreateUser(dto.UserRegister{
+			Name:     "   ",
+			Password: "password1234",
+		})
+
+		var clientErr *utils.ClientError
+		assert.Nil(t, result)
+		assert.ErrorAs(t, err, &clientErr)
+		roleRepo.AssertNotCalled(t, "FindByName", mock.Anything)
+		userRepo.AssertNotCalled(t, "Create", mock.Anything, mock.Anything)
+	})
+
+	t.Run("Error - Password terlalu pendek", func(t *testing.T) {
+		userRepo := new(mocks.MockUserRepository)
+		roleRepo := new(mocks.MockRoleRepository)
+		userService := service.NewUserService(userRepo, roleRepo)
+
+		result, err := userService.CreateUser(dto.UserRegister{
+			Name:     "Vicky",
+			Password: "123",
+		})
+
+		var clientErr *utils.ClientError
+		assert.Nil(t, result)
+		assert.ErrorAs(t, err, &clientErr)
+		roleRepo.AssertNotCalled(t, "FindByName", mock.Anything)
+	})
+
+	t.Run("Error - Password melebihi 72 byte", func(t *testing.T) {
+		userRepo := new(mocks.MockUserRepository)
+		roleRepo := new(mocks.MockRoleRepository)
+		userService := service.NewUserService(userRepo, roleRepo)
+
+		result, err := userService.CreateUser(dto.UserRegister{
+			Name:     "Vicky",
+			Password: strings.Repeat("a", 73),
+		})
+
+		var clientErr *utils.ClientError
+		assert.Nil(t, result)
+		assert.ErrorAs(t, err, &clientErr)
+		roleRepo.AssertNotCalled(t, "FindByName", mock.Anything)
+	})
+
+	t.Run("Error - User sudah terdaftar", func(t *testing.T) {
+		userRepo := new(mocks.MockUserRepository)
+		roleRepo := new(mocks.MockRoleRepository)
+		userService := service.NewUserService(userRepo, roleRepo)
+
+		roleRepo.On("FindByName", "employee").Return(&models.Role{ID: 3, Name: "employee"}, nil)
+		userRepo.On("Create", mock.AnythingOfType("*models.User"), mock.AnythingOfType("*models.LeaveBalance")).Return(repository.ErrUserAlreadyExists)
+
+		result, err := userService.CreateUser(dto.UserRegister{
+			Name:     "Vicky",
+			Password: "password1234",
+		})
+
+		assert.Nil(t, result)
+		assert.ErrorIs(t, err, repository.ErrUserAlreadyExists)
+		roleRepo.AssertExpectations(t)
+		userRepo.AssertExpectations(t)
+	})
+
+	t.Run("Error - DB error saat FindByName bukan duplicate", func(t *testing.T) {
+		userRepo := new(mocks.MockUserRepository)
+		roleRepo := new(mocks.MockRoleRepository)
+		userService := service.NewUserService(userRepo, roleRepo)
+
+		dbErr := errors.New("connection refused")
+		roleRepo.On("FindByName", "employee").Return(nil, dbErr)
+
+		result, err := userService.CreateUser(dto.UserRegister{
+			Name:     "Vicky",
+			Password: "password1234",
+		})
+
+		assert.Nil(t, result)
+		assert.ErrorIs(t, err, dbErr)
+		userRepo.AssertNotCalled(t, "Create", mock.Anything, mock.Anything)
+	})
+}
+
 func TestLogin_Success(t *testing.T) {
+	t.Setenv("JWT_KEY", "test-secret-key")
+
 	userRepo := new(mocks.MockUserRepository)
 	roleRepo := new(mocks.MockRoleRepository)
 	userService := service.NewUserService(userRepo, roleRepo)
@@ -69,7 +163,7 @@ func TestLogin_Success(t *testing.T) {
 		},
 	}
 
-	req := dto.UserRegister{
+	req := dto.UserLogin{
 		Name:     username,
 		Password: plainPassword,
 	}
@@ -107,13 +201,13 @@ func TestLogin_WrongPass(t *testing.T) {
 		},
 	}
 
-	req := dto.UserRegister{Name: "bambang", Password: "salah-pass"}
+	req := dto.UserLogin{Name: "bambang", Password: "salah-pass"}
 
 	userRepo.On("UserByName", "bambang").Return(mockUser, nil)
 
 	token, err := userService.Login(req)
 
-	assert.Error(t, err)
+	assert.ErrorIs(t, err, service.ErrInvalidCredentials)
 	assert.Empty(t, token)
 	userRepo.AssertExpectations(t)
 
@@ -124,13 +218,13 @@ func TestLogin_UserNotFound(t *testing.T) {
 	roleRepo := new(mocks.MockRoleRepository)
 	userService := service.NewUserService(userRepo, roleRepo)
 
-	req := dto.UserRegister{Name: "tidak-ada", Password: "apa-saja"}
+	req := dto.UserLogin{Name: "tidak-ada", Password: "apa-saja"}
 
 	userRepo.On("UserByName", "tidak-ada").Return(nil, gorm.ErrRecordNotFound)
 
 	token, err := userService.Login(req)
 
-	assert.Error(t, err)
+	assert.ErrorIs(t, err, service.ErrInvalidCredentials)
 	assert.Empty(t, token)
 	userRepo.AssertExpectations(t)
 }

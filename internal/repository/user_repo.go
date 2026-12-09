@@ -7,6 +7,8 @@ import (
 	"gorm.io/gorm"
 )
 
+var ErrUserAlreadyExists = errors.New("user already exists")
+
 type UserRepository interface {
 	Create(user *models.User, balance *models.LeaveBalance) error
 	UserByID(id uint) (*models.User, error)
@@ -25,6 +27,9 @@ func NewUserRepository(db *gorm.DB) UserRepository {
 func (r *userRepository) Create(user *models.User, balance *models.LeaveBalance) error {
 	return r.db.Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(user).Error; err != nil {
+			if errors.Is(err, gorm.ErrDuplicatedKey) {
+				return ErrUserAlreadyExists
+			}
 			return err
 		}
 
@@ -42,9 +47,7 @@ func (r *userRepository) UserByID(id uint) (*models.User, error) {
 	var user models.User
 
 	if err := r.db.First(&user, id).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, gorm.ErrRecordNotFound
-		}
+		return nil, err
 	}
 	return &user, nil
 }

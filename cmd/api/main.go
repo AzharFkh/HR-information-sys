@@ -6,11 +6,16 @@ import (
 	"hris-tools/internal/repository"
 	"hris-tools/internal/router"
 	"hris-tools/internal/service"
+	"hris-tools/internal/utils"
+	"log"
 )
 
 func main() {
 
 	config.LoadEnv()
+	if _, err := utils.GetJWTKey(); err != nil {
+		log.Fatal(err)
+	}
 	config.ConnectDB()
 
 	db := config.DB
