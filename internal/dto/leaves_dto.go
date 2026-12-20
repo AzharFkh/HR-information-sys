@@ -29,6 +29,36 @@ type LeaveTypeResponse struct {
 	IsDeductQuota bool   `json:"is_deduct_quota"`
 }
 
+type LeaveBalanceResponse struct {
+	Quota     int `json:"quota"`
+	Used      int `json:"used"`
+	Remaining int `json:"remaining"`
+}
+
+func ToLeaveTypeResponseList(types []models.LeaveType) []LeaveTypeResponse {
+	responses := make([]LeaveTypeResponse, 0, len(types))
+	for _, t := range types {
+		responses = append(responses, LeaveTypeResponse{
+			ID:            t.ID,
+			Name:          t.Name,
+			IsDeductQuota: t.IsDeductQuota,
+		})
+	}
+	return responses
+}
+
+func ToLeaveBalanceResponse(balance *models.LeaveBalance) LeaveBalanceResponse {
+	remaining := balance.Quota - balance.Used
+	if remaining < 0 {
+		remaining = 0
+	}
+	return LeaveBalanceResponse{
+		Quota:     balance.Quota,
+		Used:      balance.Used,
+		Remaining: remaining,
+	}
+}
+
 func ToLeaveResponse(leave models.LeaveRequest) LeaveResponse {
 	return LeaveResponse{
 		ID:           leave.ID,

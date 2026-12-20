@@ -43,6 +43,15 @@ func (m *MockLeaveRepository) DeleteByID(id uint) error {
 	return args.Error(0)
 }
 
+func (m *MockLeaveRepository) GetAllLeaveTypes(ctx context.Context) ([]models.LeaveType, error) {
+	args := m.Called(ctx)
+
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).([]models.LeaveType), args.Error(1)
+}
+
 func (m *MockLeaveRepository) LeaveTypeByID(id uint) (*models.LeaveType, error) {
 	args := m.Called(id)
 

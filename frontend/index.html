@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HRIS — Login &amp; Register</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="auth-body">
+  <main class="auth-card">
+    <div class="auth-header">
+      <span class="brand-badge">HRIS</span>
+      <h1>Sistem Informasi Cuti</h1>
+      <p>Masuk atau daftar akun karyawan untuk mengelola pengajuan cuti.</p>
+    </div>
+
+    <div class="tab-group" role="tablist">
+      <button type="button" class="tab-btn active" id="tabLoginBtn" data-tab="login">Login</button>
+      <button type="button" class="tab-btn" id="tabRegisterBtn" data-tab="register">Register</button>
+    </div>
+
+    <div id="authAlert" class="alert hidden" role="alert"></div>
+
+    <form id="loginForm" class="auth-form">
+      <div class="form-group">
+        <label for="loginName">Username</label>
+        <input type="text" id="loginName" name="name" placeholder="Contoh: bagus_employee" required minlength="3" />
+      </div>
+      <div class="form-group">
+        <label for="loginPassword">Password</label>
+        <input type="password" id="loginPassword" name="password" placeholder="Masukkan password" required />
+      </div>
+      <button type="submit" class="btn btn-primary btn-block" id="loginSubmitBtn">Masuk</button>
+    </form>
+
+    <form id="registerForm" class="auth-form hidden">
+      <div class="form-group">
+        <label for="regName">Username</label>
+        <input type="text" id="regName" name="name" placeholder="Minimal 3 karakter" required minlength="3" maxlength="100" />
+      </div>
+      <div class="form-group">
+        <label for="regPassword">Password</label>
+        <input type="password" id="regPassword" name="password" placeholder="Minimal 6 karakter" required minlength="6" />
+      </div>
+      <button type="submit" class="btn btn-primary btn-block" id="regSubmitBtn">Daftar Akun</button>
+    </form>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>

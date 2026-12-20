@@ -29,6 +29,8 @@ func Setuprouter(
 	{
 		protected.POST("/leaves", leaveHandler.CreateRequest)
 		protected.GET("/leaves", leaveHandler.GetAllLeave)
+		protected.GET("/leaves/balance", leaveHandler.GetMyBalance)
+		protected.GET("/leave-types", leaveHandler.GetLeaveTypes)
 
 		// HR-only routes
 		hr := protected.Group("/hr")

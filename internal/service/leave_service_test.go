@@ -273,3 +273,36 @@ func TestLeaveService_UpdateStatus(t *testing.T) {
 		leaveRepo.AssertExpectations(t)
 	})
 }
+
+func TestLeaveService_GetLeaveTypesAndBalance(t *testing.T) {
+	ctx := context.Background()
+
+	t.Run("GetLeaveTypes berhasil", func(t *testing.T) {
+		leaveRepo := new(mocks.MockLeaveRepository)
+		leaveService := service.NewLeaveService(leaveRepo)
+
+		expected := []models.LeaveType{
+			{ID: 1, Name: "cuti tahunan", IsDeductQuota: true},
+			{ID: 2, Name: "sakit", IsDeductQuota: false},
+		}
+		leaveRepo.On("GetAllLeaveTypes", ctx).Return(expected, nil)
+
+		res, err := leaveService.GetLeaveTypes(ctx)
+		assert.NoError(t, err)
+		assert.Equal(t, expected, res)
+		leaveRepo.AssertExpectations(t)
+	})
+
+	t.Run("GetLeaveBalance berhasil", func(t *testing.T) {
+		leaveRepo := new(mocks.MockLeaveRepository)
+		leaveService := service.NewLeaveService(leaveRepo)
+
+		expected := &models.LeaveBalance{ID: 1, UserID: 10, Quota: 12, Used: 4}
+		leaveRepo.On("LeaveBalanceByID", uint(10)).Return(expected, nil)
+
+		res, err := leaveService.GetLeaveBalance(ctx, 10)
+		assert.NoError(t, err)
+		assert.Equal(t, expected, res)
+		leaveRepo.AssertExpectations(t)
+	})
+}

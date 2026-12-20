@@ -15,6 +15,8 @@ type LeaveService interface {
 	Create(leave dto.CreateLeaveRequestReq) (*models.LeaveRequest, error)
 	GetLeavesByPending(ctx context.Context) ([]models.LeaveRequest, error)
 	GetLeavesByUser(ctx context.Context, userID uint) ([]models.LeaveRequest, error)
+	GetLeaveTypes(ctx context.Context) ([]models.LeaveType, error)
+	GetLeaveBalance(ctx context.Context, userID uint) (*models.LeaveBalance, error)
 	UpdateStatus(ctx context.Context, req *dto.UpdateLeaveStatusReq) error
 }
 
@@ -98,6 +100,22 @@ func (s *leaveService) GetLeavesByUser(ctx context.Context, userID uint) ([]mode
 		return nil, fmt.Errorf("gagal mengambil data cuti: %w", err)
 	}
 	return leaves, nil
+}
+
+func (s *leaveService) GetLeaveTypes(ctx context.Context) ([]models.LeaveType, error) {
+	types, err := s.repo.GetAllLeaveTypes(ctx)
+	if err != nil {
+		return nil, utils.Internal("gagal mengambil jenis cuti", fmt.Errorf("get all leave types: %w", err))
+	}
+	return types, nil
+}
+
+func (s *leaveService) GetLeaveBalance(ctx context.Context, userID uint) (*models.LeaveBalance, error) {
+	balance, err := s.repo.LeaveBalanceByID(userID)
+	if err != nil {
+		return nil, utils.NotFound("jatah cuti user tidak ditemukan", err)
+	}
+	return balance, nil
 }
 
 func (s *leaveService) UpdateStatus(ctx context.Context, req *dto.UpdateLeaveStatusReq) error {

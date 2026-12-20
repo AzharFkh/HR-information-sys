@@ -98,6 +98,46 @@ func (h *LeaveHandler) GetAllLeave(c *gin.Context) {
 	})
 }
 
+func (h *LeaveHandler) GetLeaveTypes(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)
+	defer cancel()
+
+	types, err := h.leaveService.GetLeaveTypes(ctx)
+	if err != nil {
+		respondError(c, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"status":  "success",
+		"message": "berhasil mengambil daftar jenis cuti",
+		"data":    dto.ToLeaveTypeResponseList(types),
+	})
+}
+
+func (h *LeaveHandler) GetMyBalance(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)
+	defer cancel()
+
+	userID, err := utils.GetUserID(c)
+	if err != nil {
+		respondError(c, utils.Unauthorized(err.Error(), err))
+		return
+	}
+
+	balance, err := h.leaveService.GetLeaveBalance(ctx, userID)
+	if err != nil {
+		respondError(c, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"status":  "success",
+		"message": "berhasil mengambil sisa kuota cuti",
+		"data":    dto.ToLeaveBalanceResponse(balance),
+	})
+}
+
 func (h *LeaveHandler) UpdateStatus(c *gin.Context) {
 	ctx := c.Request.Context()
 

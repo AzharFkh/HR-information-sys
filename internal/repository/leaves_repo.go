@@ -14,6 +14,7 @@ type LeavesRepository interface {
 	LeaveByID(id uint) (*models.LeaveRequest, error)
 	LeaveByUserID(ctx context.Context, userID uint) ([]models.LeaveRequest, error)
 	DeleteByID(id uint) error
+	GetAllLeaveTypes(ctx context.Context) ([]models.LeaveType, error)
 	LeaveTypeByID(id uint) (*models.LeaveType, error)
 	LeaveBalanceByID(userID uint) (*models.LeaveBalance, error)
 	GetAllPending(ctx context.Context) ([]models.LeaveRequest, error)
@@ -64,6 +65,14 @@ func (r *leavesRepository) DeleteByID(id uint) error {
 }
 
 // pr
+func (r *leavesRepository) GetAllLeaveTypes(ctx context.Context) ([]models.LeaveType, error) {
+	var leaveTypes []models.LeaveType
+	if err := r.db.WithContext(ctx).Order("id ASC").Find(&leaveTypes).Error; err != nil {
+		return nil, err
+	}
+	return leaveTypes, nil
+}
+
 func (r *leavesRepository) LeaveTypeByID(id uint) (*models.LeaveType, error) {
 	var leaveType models.LeaveType
 
