@@ -62,7 +62,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push Docker image
+      - name: Build and push backend Docker image
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -73,6 +73,18 @@ jobs:
             ghcr.io/azharfkh/hr-information-sys:${{ github.sha }}
             ghcr.io/azharfkh/hr-information-sys:latest
 
+      - name: Build and push frontend Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          file: ./frontend/dockerfile
+          push: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          tags: |
+            ghcr.io/azharfkh/hr-information-sys-frontend:${{ github.sha }}
+            ghcr.io/azharfkh/hr-information-sys-frontend:latest
+
   deploy:
     name: Deploy to Server
     runs-on: ubuntu-latest
@@ -81,6 +93,9 @@ jobs:
     timeout-minutes: 10
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
       - name: Connect to Tailscale
         uses: tailscale/github-action@v4
         with:
@@ -101,6 +116,21 @@ jobs:
 
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
+
+      - name: Sync docker-compose.yml
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SERVER_PORT: ${{ secrets.SERVER_PORT }}
+        run: |
+          scp \
+            -i ~/.ssh/id_ed25519 \
+            -P "${SERVER_PORT:-22}" \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            -o IdentitiesOnly=yes \
+            docker-compose.yml \
+            "$SERVER_USER@$SERVER_HOST:go_hris/docker-compose.yml"
 
       - name: Deploy HRIS
         env:

@@ -12,6 +12,7 @@ services:
       - GIN_MODE=release
 
   frontend:
+    image: ghcr.io/azharfkh/hr-information-sys-frontend:${IMAGE_TAG:-latest}
     build:
       context: ./frontend
       dockerfile: dockerfile
