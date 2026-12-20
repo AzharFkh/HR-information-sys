@@ -24,77 +24,79 @@
     <div id="dashAlert" class="alert hidden" role="alert"></div>
 
     <nav class="nav-tabs" aria-label="Menu Dashboard">
-      <button type="button" class="nav-tab active" data-section="employeeSection">Cuti Saya</button>
       <button type="button" class="nav-tab hidden" id="hrTabBtn" data-section="hrSection">Antrean Approval HR</button>
+      <button type="button" class="nav-tab" id="requestTabBtn" data-section="requestSection">Ajukan Cuti</button>
+      <button type="button" class="nav-tab" id="historyTabBtn" data-section="historySection">Riwayat Cuti Saya</button>
     </nav>
 
-    <!-- Section Employee -->
-    <section id="employeeSection" class="dashboard-section">
-      <div class="stats-grid">
-        <div class="stat-card">
-          <span class="stat-label">Total Kuota</span>
-          <strong class="stat-value" id="quotaTotal">-</strong>
-        </div>
-        <div class="stat-card">
-          <span class="stat-label">Sudah Terpakai</span>
-          <strong class="stat-value" id="quotaUsed">-</strong>
-        </div>
-        <div class="stat-card stat-card-accent">
-          <span class="stat-label">Sisa Kuota</span>
-          <strong class="stat-value" id="quotaRemaining">-</strong>
-        </div>
+    <div id="quotaStats" class="stats-grid hidden">
+      <div class="stat-card">
+        <span class="stat-label">Total Kuota</span>
+        <strong class="stat-value" id="quotaTotal">-</strong>
       </div>
+      <div class="stat-card">
+        <span class="stat-label">Sudah Terpakai</span>
+        <strong class="stat-value" id="quotaUsed">-</strong>
+      </div>
+      <div class="stat-card stat-card-accent">
+        <span class="stat-label">Sisa Kuota</span>
+        <strong class="stat-value" id="quotaRemaining">-</strong>
+      </div>
+    </div>
 
-      <div class="content-grid">
-        <div class="panel">
-          <div class="panel-header">
-            <h2>Ajukan Cuti</h2>
-          </div>
-          <form id="leaveForm" class="panel-body">
-            <div class="form-group">
-              <label for="leaveTypeId">Jenis Cuti</label>
-              <select id="leaveTypeId" required>
-                <option value="">Memuat jenis cuti...</option>
-              </select>
-            </div>
-            <div class="form-row">
-              <div class="form-group">
-                <label for="startDate">Tanggal Mulai</label>
-                <input type="date" id="startDate" required />
-              </div>
-              <div class="form-group">
-                <label for="endDate">Tanggal Selesai</label>
-                <input type="date" id="endDate" required />
-              </div>
-            </div>
-            <div class="form-group">
-              <label for="reason">Alasan</label>
-              <textarea id="reason" rows="3" maxlength="200" placeholder="Jelaskan alasan pengajuan cuti..." required></textarea>
-            </div>
-            <button type="submit" class="btn btn-primary btn-block" id="submitLeaveBtn">Kirim Pengajuan</button>
-          </form>
+    <!-- Section Ajukan Cuti -->
+    <section id="requestSection" class="dashboard-section hidden">
+      <div class="panel form-panel">
+        <div class="panel-header">
+          <h2>Ajukan Cuti</h2>
         </div>
+        <form id="leaveForm" class="panel-body">
+          <div class="form-group">
+            <label for="leaveTypeId">Jenis Cuti</label>
+            <select id="leaveTypeId" required>
+              <option value="">Memuat jenis cuti...</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="startDate">Tanggal Mulai</label>
+              <input type="date" id="startDate" required />
+            </div>
+            <div class="form-group">
+              <label for="endDate">Tanggal Selesai</label>
+              <input type="date" id="endDate" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="reason">Alasan</label>
+            <textarea id="reason" rows="3" maxlength="200" placeholder="Jelaskan alasan pengajuan cuti..." required></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block" id="submitLeaveBtn">Kirim Pengajuan</button>
+        </form>
+      </div>
+    </section>
 
-        <div class="panel">
-          <div class="panel-header panel-header-flex">
-            <h2>Riwayat Cuti Saya</h2>
-            <button type="button" class="btn btn-outline btn-sm" id="refreshMyLeavesBtn">Refresh</button>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Jenis</th>
-                  <th>Tanggal</th>
-                  <th>Alasan</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody id="myLeavesBody">
-                <tr><td colspan="4" class="empty-cell">Memuat data...</td></tr>
-              </tbody>
-            </table>
-          </div>
+    <!-- Section Riwayat Cuti -->
+    <section id="historySection" class="dashboard-section hidden">
+      <div class="panel">
+        <div class="panel-header panel-header-flex">
+          <h2>Riwayat Cuti Saya</h2>
+          <button type="button" class="btn btn-outline btn-sm" id="refreshMyLeavesBtn">Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Jenis</th>
+                <th>Tanggal</th>
+                <th>Alasan</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="myLeavesBody">
+              <tr><td colspan="4" class="empty-cell">Memuat data...</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </section>

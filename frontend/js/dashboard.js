@@ -15,12 +15,31 @@ const isHR = userRole === "hr";
 const dashAlert = document.getElementById("dashAlert");
 const userRoleBadge = document.getElementById("userRoleBadge");
 const hrTabBtn = document.getElementById("hrTabBtn");
+const quotaStats = document.getElementById("quotaStats");
 const navTabs = document.querySelectorAll(".nav-tab");
 const sections = document.querySelectorAll(".dashboard-section");
 
 userRoleBadge.textContent = userRole;
 if (isHR) {
   hrTabBtn.classList.remove("hidden");
+}
+
+function activateTab(sectionId) {
+  hideDashAlert();
+  navTabs.forEach((t) => {
+    t.classList.toggle("active", t.getAttribute("data-section") === sectionId);
+  });
+  sections.forEach((sec) => {
+    sec.classList.toggle("hidden", sec.id !== sectionId);
+  });
+  quotaStats.classList.toggle("hidden", sectionId === "hrSection");
+
+  if (sectionId === "hrSection" && isHR) {
+    loadPendingLeaves();
+  } else if (sectionId === "historySection") {
+    loadMyLeaves();
+    loadBalance();
+  }
 }
 
 function showDashAlert(message, type = "error") {
@@ -41,18 +60,7 @@ function statusBadge(status) {
 
 navTabs.forEach((btn) => {
   btn.addEventListener("click", () => {
-    hideDashAlert();
-    navTabs.forEach((t) => t.classList.remove("active"));
-    btn.classList.add("active");
-
-    const target = btn.getAttribute("data-section");
-    sections.forEach((sec) => {
-      sec.classList.toggle("hidden", sec.id !== target);
-    });
-
-    if (target === "hrSection" && isHR) {
-      loadPendingLeaves();
-    }
+    activateTab(btn.getAttribute("data-section"));
   });
 });
 
@@ -204,6 +212,7 @@ document.getElementById("refreshPendingBtn").addEventListener("click", () => {
   loadPendingLeaves();
 });
 
+activateTab(isHR ? "hrSection" : "requestSection");
 loadLeaveTypes();
 loadBalance();
 loadMyLeaves();
