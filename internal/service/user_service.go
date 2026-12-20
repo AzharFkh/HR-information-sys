@@ -1,13 +1,16 @@
 package service
 
 import (
+	"crypto/subtle"
 	"errors"
 	"fmt"
 	"hris-tools/internal/dto"
 	"hris-tools/internal/models"
 	"hris-tools/internal/repository"
 	"hris-tools/internal/utils"
+	"os"
 	"strings"
+	"unicode"
 
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
@@ -33,7 +36,33 @@ func NewUserService(
 	}
 }
 
+func validateRedeemCode(input string) error {
+	code := strings.TrimSpace(input)
+	if code == "" {
+		return utils.BadRequest("redeem code is required")
+	}
+	for _, r := range code {
+		if !unicode.IsLetter(r) && !unicode.IsDigit(r) {
+			return utils.BadRequest("redeem code must contain only letters and numbers")
+		}
+	}
+
+	expected := strings.TrimSpace(os.Getenv("REGISTER_REDEEM_CODE"))
+	if expected == "" {
+		return utils.Internal("registration is not configured", errors.New("REGISTER_REDEEM_CODE is not set"))
+	}
+
+	if subtle.ConstantTimeCompare([]byte(code), []byte(expected)) != 1 {
+		return utils.Forbidden("invalid redeem code", utils.ErrInvalidRedeemCode)
+	}
+	return nil
+}
+
 func (s *userService) CreateUser(req dto.UserRegister) (*models.User, error) {
+	if err := validateRedeemCode(req.RedeemCode); err != nil {
+		return nil, err
+	}
+
 	name := strings.TrimSpace(req.Name)
 	if len(name) < 3 || len(name) > 100 {
 		return nil, utils.BadRequest("name must be between 3 and 100 characters")

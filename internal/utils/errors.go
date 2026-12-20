@@ -13,6 +13,7 @@ var (
 	ErrInvalidCredentials = errors.New("invalid username or password")
 	ErrLeaveNotPending    = errors.New("pengajuan cuti tidak lagi berstatus PENDING")
 	ErrInsufficientQuota  = errors.New("kuota cuti karyawan tidak mencukupi")
+	ErrInvalidRedeemCode  = errors.New("invalid redeem code")
 )
 
 // AppError membungkus HTTP status code, pesan aman untuk client, dan underlying error.
@@ -52,6 +53,14 @@ func BadRequest(msg string, err ...error) *AppError {
 func Unauthorized(msg string, err ...error) *AppError {
 	return &AppError{
 		Code:    http.StatusUnauthorized,
+		Message: msg,
+		Err:     firstErr(err),
+	}
+}
+
+func Forbidden(msg string, err ...error) *AppError {
+	return &AppError{
+		Code:    http.StatusForbidden,
 		Message: msg,
 		Err:     firstErr(err),
 	}

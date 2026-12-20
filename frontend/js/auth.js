@@ -70,6 +70,7 @@ registerForm.addEventListener("submit", async (e) => {
       body: JSON.stringify({
         name: document.getElementById("regName").value.trim(),
         password: document.getElementById("regPassword").value,
+        redeem_code: document.getElementById("regRedeemCode").value.trim(),
       }),
     });
     registerForm.reset();

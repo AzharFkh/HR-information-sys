@@ -6,8 +6,9 @@ import (
 )
 
 type UserRegister struct {
-	Name     string `json:"name" binding:"required,min=3,max=100"`
-	Password string `json:"password" binding:"required,min=6,max=72"`
+	Name       string `json:"name" binding:"required,min=3,max=100"`
+	Password   string `json:"password" binding:"required,min=6,max=72"`
+	RedeemCode string `json:"redeem_code" binding:"required"`
 }
 
 type UserLogin struct {

@@ -17,13 +17,16 @@ import (
 )
 
 func TestCreateUser_Success(t *testing.T) {
+	t.Setenv("REGISTER_REDEEM_CODE", "HRIS2026")
+
 	userRepo := new(mocks.MockUserRepository)
 	roleRepo := new(mocks.MockRoleRepository)
 	userService := service.NewUserService(userRepo, roleRepo)
 
 	req := dto.UserRegister{
-		Name:     "Vicky",
-		Password: "password1234",
+		Name:       "Vicky",
+		Password:   "password1234",
+		RedeemCode: "HRIS2026",
 	}
 
 	mockRole := &models.Role{
@@ -50,13 +53,15 @@ func TestCreateUser_Success(t *testing.T) {
 
 func TestCreateUser_ValidationAndErrors(t *testing.T) {
 	t.Run("Error - Nama kosong atau terlalu pendek", func(t *testing.T) {
+		t.Setenv("REGISTER_REDEEM_CODE", "HRIS2026")
 		userRepo := new(mocks.MockUserRepository)
 		roleRepo := new(mocks.MockRoleRepository)
 		userService := service.NewUserService(userRepo, roleRepo)
 
 		result, err := userService.CreateUser(dto.UserRegister{
-			Name:     "   ",
-			Password: "password1234",
+			Name:       "   ",
+			Password:   "password1234",
+			RedeemCode: "HRIS2026",
 		})
 
 		var appErr *utils.AppError
@@ -67,13 +72,15 @@ func TestCreateUser_ValidationAndErrors(t *testing.T) {
 	})
 
 	t.Run("Error - Password terlalu pendek", func(t *testing.T) {
+		t.Setenv("REGISTER_REDEEM_CODE", "HRIS2026")
 		userRepo := new(mocks.MockUserRepository)
 		roleRepo := new(mocks.MockRoleRepository)
 		userService := service.NewUserService(userRepo, roleRepo)
 
 		result, err := userService.CreateUser(dto.UserRegister{
-			Name:     "Vicky",
-			Password: "123",
+			Name:       "Vicky",
+			Password:   "123",
+			RedeemCode: "HRIS2026",
 		})
 
 		var appErr *utils.AppError
@@ -83,13 +90,15 @@ func TestCreateUser_ValidationAndErrors(t *testing.T) {
 	})
 
 	t.Run("Error - Password melebihi 72 byte", func(t *testing.T) {
+		t.Setenv("REGISTER_REDEEM_CODE", "HRIS2026")
 		userRepo := new(mocks.MockUserRepository)
 		roleRepo := new(mocks.MockRoleRepository)
 		userService := service.NewUserService(userRepo, roleRepo)
 
 		result, err := userService.CreateUser(dto.UserRegister{
-			Name:     "Vicky",
-			Password: strings.Repeat("a", 73),
+			Name:       "Vicky",
+			Password:   strings.Repeat("a", 73),
+			RedeemCode: "HRIS2026",
 		})
 
 		var appErr *utils.AppError
@@ -98,7 +107,66 @@ func TestCreateUser_ValidationAndErrors(t *testing.T) {
 		roleRepo.AssertNotCalled(t, "FindByName", mock.Anything)
 	})
 
+	t.Run("Error - Redeem code bukan alfanumerik", func(t *testing.T) {
+		t.Setenv("REGISTER_REDEEM_CODE", "HRIS2026")
+		userRepo := new(mocks.MockUserRepository)
+		roleRepo := new(mocks.MockRoleRepository)
+		userService := service.NewUserService(userRepo, roleRepo)
+
+		result, err := userService.CreateUser(dto.UserRegister{
+			Name:       "Vicky",
+			Password:   "password1234",
+			RedeemCode: "HRIS-2026!",
+		})
+
+		var appErr *utils.AppError
+		assert.Nil(t, result)
+		assert.ErrorAs(t, err, &appErr)
+		assert.Equal(t, 400, appErr.Code)
+		roleRepo.AssertNotCalled(t, "FindByName", mock.Anything)
+	})
+
+	t.Run("Error - REGISTER_REDEEM_CODE kosong di env (fail-closed)", func(t *testing.T) {
+		t.Setenv("REGISTER_REDEEM_CODE", "")
+		userRepo := new(mocks.MockUserRepository)
+		roleRepo := new(mocks.MockRoleRepository)
+		userService := service.NewUserService(userRepo, roleRepo)
+
+		result, err := userService.CreateUser(dto.UserRegister{
+			Name:       "Vicky",
+			Password:   "password1234",
+			RedeemCode: "HRIS2026",
+		})
+
+		var appErr *utils.AppError
+		assert.Nil(t, result)
+		assert.ErrorAs(t, err, &appErr)
+		assert.Equal(t, 500, appErr.Code)
+		roleRepo.AssertNotCalled(t, "FindByName", mock.Anything)
+	})
+
+	t.Run("Error - Redeem code salah atau beda kapitalisasi (case-sensitive)", func(t *testing.T) {
+		t.Setenv("REGISTER_REDEEM_CODE", "HRIS2026")
+		userRepo := new(mocks.MockUserRepository)
+		roleRepo := new(mocks.MockRoleRepository)
+		userService := service.NewUserService(userRepo, roleRepo)
+
+		result, err := userService.CreateUser(dto.UserRegister{
+			Name:       "Vicky",
+			Password:   "password1234",
+			RedeemCode: "hris2026",
+		})
+
+		var appErr *utils.AppError
+		assert.Nil(t, result)
+		assert.ErrorAs(t, err, &appErr)
+		assert.Equal(t, 403, appErr.Code)
+		assert.ErrorIs(t, err, utils.ErrInvalidRedeemCode)
+		roleRepo.AssertNotCalled(t, "FindByName", mock.Anything)
+	})
+
 	t.Run("Error - User sudah terdaftar", func(t *testing.T) {
+		t.Setenv("REGISTER_REDEEM_CODE", "HRIS2026")
 		userRepo := new(mocks.MockUserRepository)
 		roleRepo := new(mocks.MockRoleRepository)
 		userService := service.NewUserService(userRepo, roleRepo)
@@ -107,8 +175,9 @@ func TestCreateUser_ValidationAndErrors(t *testing.T) {
 		userRepo.On("Create", mock.AnythingOfType("*models.User"), mock.AnythingOfType("*models.LeaveBalance")).Return(utils.ErrUserAlreadyExists)
 
 		result, err := userService.CreateUser(dto.UserRegister{
-			Name:     "Vicky",
-			Password: "password1234",
+			Name:       "Vicky",
+			Password:   "password1234",
+			RedeemCode: "HRIS2026",
 		})
 
 		assert.Nil(t, result)
@@ -118,6 +187,7 @@ func TestCreateUser_ValidationAndErrors(t *testing.T) {
 	})
 
 	t.Run("Error - DB error saat FindByName bukan duplicate", func(t *testing.T) {
+		t.Setenv("REGISTER_REDEEM_CODE", "HRIS2026")
 		userRepo := new(mocks.MockUserRepository)
 		roleRepo := new(mocks.MockRoleRepository)
 		userService := service.NewUserService(userRepo, roleRepo)
@@ -126,8 +196,9 @@ func TestCreateUser_ValidationAndErrors(t *testing.T) {
 		roleRepo.On("FindByName", "employee").Return(nil, dbErr)
 
 		result, err := userService.CreateUser(dto.UserRegister{
-			Name:     "Vicky",
-			Password: "password1234",
+			Name:       "Vicky",
+			Password:   "password1234",
+			RedeemCode: "HRIS2026",
 		})
 
 		assert.Nil(t, result)
