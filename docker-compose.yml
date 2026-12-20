@@ -10,6 +10,11 @@ services:
       - .env
     environment:
       - GIN_MODE=release
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - default
+      - postgres-server_default
 
   frontend:
     image: ghcr.io/azharfkh/hr-information-sys-frontend:${IMAGE_TAG:-latest}
@@ -22,3 +27,7 @@ services:
       - "127.0.0.1:7200:80"
     depends_on:
       - backend
+
+networks:
+  postgres-server_default:
+    external: true
